@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Share Test</title>
+<style>
+  body{font-family:sans-serif;padding:20px;background:#0a1628;color:#fff;}
+  button{background:#25D366;color:#fff;border:none;padding:16px 24px;font-size:18px;border-radius:8px;width:100%;margin:12px 0;}
+  #log{background:#112240;padding:14px;border-radius:8px;white-space:pre-wrap;font-size:14px;line-height:1.6;margin-top:16px;min-height:100px;}
+  .ok{color:#4caf50;font-weight:bold;}
+  .bad{color:#ff5252;font-weight:bold;}
+</style>
+</head>
+<body>
+  <h2>📤 Share Test</h2>
+  <div id="log">Yahan result dikhega jab aap neeche wala button dabayenge.</div>
+  <button onclick="runTest()">Test Karo</button>
+
+<script>
+function log(msg, cls){
+  const el = document.getElementById('log');
+  const line = document.createElement('div');
+  if(cls) line.className = cls;
+  line.textContent = msg;
+  el.appendChild(line);
+}
+
+async function runTest(){
+  document.getElementById('log').innerHTML = '';
+  log('navigator.share exists? ' + (!!navigator.share));
+  log('navigator.canShare exists? ' + (!!navigator.canShare));
+
+  if(!navigator.share || !navigator.canShare){
+    log('❌ Yeh browser/WebView Web Share API support hi nahi karta.', 'bad');
+    return;
+  }
+
+  // Make a tiny test PNG image using canvas
+  const canvas = document.createElement('canvas');
+  canvas.width = 300; canvas.height = 150;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,300,150);
+  ctx.fillStyle = '#000000'; ctx.font = '20px sans-serif';
+  ctx.fillText('Test Image', 60, 80);
+
+  canvas.toBlob(async (blob)=>{
+    if(!blob){ log('❌ Test image banane mein hi fail ho gaya (canvas.toBlob).', 'bad'); return; }
+    log('✅ Test image ban gayi (' + blob.size + ' bytes).', 'ok');
+
+    const file = new File([blob], 'test.png', {type:'image/png'});
+    const canShareFiles = navigator.canShare({files:[file]});
+    log('canShare({files}) = ' + canShareFiles, canShareFiles ? 'ok' : 'bad');
+
+    if(!canShareFiles){
+      log('❌ Yeh device/browser IMAGE FILE share nahi kar sakta Web Share API se. Sirf text/link share ho sakta hai.', 'bad');
+      return;
+    }
+
+    try{
+      await navigator.share({files:[file], text:'Yeh ek test message hai', title:'Share Test'});
+      log('✅ Share sheet successfully khula aur complete hua!', 'ok');
+    }catch(err){
+      if(err && err.name === 'AbortError'){
+        log('ℹ️ Aapne share sheet khud band kar diya (yeh normal hai, error nahi).', 'ok');
+      } else {
+        log('❌ navigator.share() FAIL hua: ' + (err && err.message ? err.message : err), 'bad');
+      }
+    }
+  }, 'image/png', 1);
+}
+</script>
+</body>
+</html>
